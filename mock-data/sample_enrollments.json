@@ -1,0 +1,282 @@
+[
+  {
+    "requestId": "sample-b24-901",
+    "studentCode": "B24DCCN901",
+    "studentName": "Nguyễn Hoài An",
+    "courseCode": "INT1307",
+    "credits": 2,
+    "amount": 1000000
+  },
+  {
+    "requestId": "sample-b24-902",
+    "studentCode": "B24DCCN902",
+    "studentName": "Trần Minh Châu",
+    "courseCode": "INT1310",
+    "credits": 3,
+    "amount": 1500000
+  },
+  {
+    "requestId": "sample-b24-903",
+    "studentCode": "B24DCCN903",
+    "studentName": "Lê Quốc Duy",
+    "courseCode": "INT1332",
+    "credits": 4,
+    "amount": 2000000
+  },
+  {
+    "requestId": "sample-b24-904",
+    "studentCode": "B24DCCN904",
+    "studentName": "Phạm Thảo Giang",
+    "courseCode": "INT1320",
+    "credits": 2,
+    "amount": 1000000
+  },
+  {
+    "requestId": "sample-b24-905",
+    "studentCode": "B24DCCN905",
+    "studentName": "Vũ Nhật Hạ",
+    "courseCode": "INT1309",
+    "credits": 3,
+    "amount": 1500000
+  },
+  {
+    "requestId": "sample-b24-906",
+    "studentCode": "B24DCCN906",
+    "studentName": "Đặng Quang Huy",
+    "courseCode": "INT1315",
+    "credits": 4,
+    "amount": 2000000
+  },
+  {
+    "requestId": "sample-b24-907",
+    "studentCode": "B24DCCN907",
+    "studentName": "Bùi Gia Linh",
+    "courseCode": "INT1307",
+    "credits": 2,
+    "amount": 1000000
+  },
+  {
+    "requestId": "sample-b24-908",
+    "studentCode": "B24DCCN908",
+    "studentName": "Đỗ Thanh Mai",
+    "courseCode": "INT1310",
+    "credits": 3,
+    "amount": 1500000
+  },
+  {
+    "requestId": "sample-b24-909",
+    "studentCode": "B24DCCN909",
+    "studentName": "Hồ Tuấn Nam",
+    "courseCode": "INT1332",
+    "credits": 4,
+    "amount": 2000000
+  },
+  {
+    "requestId": "sample-b24-910",
+    "studentCode": "B24DCCN910",
+    "studentName": "Ngô Khánh Phương",
+    "courseCode": "INT1320",
+    "credits": 2,
+    "amount": 1000000
+  },
+  {
+    "requestId": "sample-b24-911",
+    "studentCode": "B24DCCN911",
+    "studentName": "Dương Bảo Quyên",
+    "courseCode": "INT1309",
+    "credits": 3,
+    "amount": 1500000
+  },
+  {
+    "requestId": "sample-b24-912",
+    "studentCode": "B24DCCN912",
+    "studentName": "Phan Hoàng Sơn",
+    "courseCode": "INT1315",
+    "credits": 4,
+    "amount": 2000000
+  },
+  {
+    "requestId": "sample-b24-913",
+    "studentCode": "B24DCCN913",
+    "studentName": "Võ Tường Vy",
+    "courseCode": "INT1307",
+    "credits": 2,
+    "amount": -500000
+  },
+  {
+    "requestId": "sample-b24-914",
+    "studentCode": "B24DCCN914",
+    "studentName": "Trịnh Hải Yến",
+    "courseCode": "INT1310",
+    "credits": 3,
+    "amount": 0
+  },
+  {
+    "requestId": "sample-b24-901",
+    "studentCode": "B24DCCN915",
+    "studentName": "Mai Đức Long",
+    "courseCode": "INT1332",
+    "credits": 4,
+    "amount": 2000000
+  },
+  {
+    "requestId": "sample-b24-916",
+    "studentCode": "B24DCCN916",
+    "studentName": "Hoàng Khánh Chi",
+    "courseCode": "INT1307",
+    "credits": 2,
+    "amount": 1000000
+  },
+  {
+    "requestId": "sample-b24-917",
+    "studentCode": "B24DCCN917",
+    "studentName": "Lý Tuấn Kiệt",
+    "courseCode": "INT1310",
+    "credits": 3,
+    "amount": 1500000
+  },
+  {
+    "requestId": "sample-b24-918",
+    "studentCode": "B24DCCN918",
+    "studentName": "Phạm Ngọc Hân",
+    "courseCode": "INT1332",
+    "credits": 4,
+    "amount": 2000000
+  },
+  {
+    "requestId": "sample-b24-919",
+    "studentCode": "B24DCCN919",
+    "studentName": "Nguyễn Đức Khôi",
+    "courseCode": "INT1320",
+    "credits": 2,
+    "amount": 1000000
+  },
+  {
+    "requestId": "sample-b24-920",
+    "studentCode": "B24DCCN920",
+    "studentName": "Trần Thu Hà",
+    "courseCode": "INT1309",
+    "credits": 3,
+    "amount": 1500000
+  },
+  {
+    "requestId": "sample-b24-921",
+    "studentCode": "B24DCCN921",
+    "studentName": "Lê Minh Khang",
+    "courseCode": "INT1315",
+    "credits": 4,
+    "amount": 2000000
+  },
+  {
+    "requestId": "sample-b24-922",
+    "studentCode": "B24DCCN922",
+    "studentName": "Vũ Thanh Hương",
+    "courseCode": "INT1307",
+    "credits": 2,
+    "amount": 1000000
+  },
+  {
+    "requestId": "sample-b24-923",
+    "studentCode": "B24DCCN923",
+    "studentName": "Bùi Nhật Quân",
+    "courseCode": "INT1310",
+    "credits": 3,
+    "amount": 1500000
+  },
+  {
+    "requestId": "sample-b24-924",
+    "studentCode": "B24DCCN924",
+    "studentName": "Đặng Mai Anh",
+    "courseCode": "INT1332",
+    "credits": 4,
+    "amount": 2000000
+  },
+  {
+    "requestId": "sample-b24-925",
+    "studentCode": "B24DCCN925",
+    "studentName": "Đỗ Gia Bảo",
+    "courseCode": "INT1320",
+    "credits": 2,
+    "amount": 1000000
+  },
+  {
+    "requestId": "sample-b24-926",
+    "studentCode": "B24DCCN926",
+    "studentName": "Hồ Phương Thảo",
+    "courseCode": "INT1309",
+    "credits": 3,
+    "amount": 1500000
+  },
+  {
+    "requestId": "sample-b24-927",
+    "studentCode": "B24DCCN927",
+    "studentName": "Ngô Anh Tú",
+    "courseCode": "INT1315",
+    "credits": 4,
+    "amount": 2000000
+  },
+  {
+    "requestId": "sample-b24-928",
+    "studentCode": "B24DCCN928",
+    "studentName": "Dương Ánh Dương",
+    "courseCode": "INT1307",
+    "credits": 2,
+    "amount": 1000000
+  },
+  {
+    "requestId": "sample-b24-929",
+    "studentCode": "B24DCCN929",
+    "studentName": "Phan Quốc Việt",
+    "courseCode": "INT1310",
+    "credits": 3,
+    "amount": 1500000
+  },
+  {
+    "requestId": "sample-b24-930",
+    "studentCode": "B24DCCN930",
+    "studentName": "Võ Thanh Trúc",
+    "courseCode": "INT1332",
+    "credits": 4,
+    "amount": 2000000
+  },
+  {
+    "requestId": "sample-b24-931",
+    "studentCode": "B24DCCN931",
+    "studentName": "Trịnh Minh Tâm",
+    "courseCode": "INT1320",
+    "credits": 2,
+    "amount": 1000000
+  },
+  {
+    "requestId": "sample-b24-932",
+    "studentCode": "B24DCCN932",
+    "studentName": "Mai Bảo Trân",
+    "courseCode": "INT1309",
+    "credits": 3,
+    "amount": -1000000
+  },
+  {
+    "requestId": "sample-b24-933",
+    "studentCode": "B24DCCN933",
+    "studentName": "Hoàng Anh Đạt",
+    "courseCode": "INT1315",
+    "credits": 4,
+    "amount": 2000000
+  },
+  {
+    "requestId": "sample-b24-934",
+    "studentCode": "B24DCCN934",
+    "studentName": "Lý Khánh Ngân",
+    "courseCode": "INT1307",
+    "credits": 2,
+    "amount": 1000000
+  },
+  {
+    "requestId": "sample-b24-916",
+    "studentCode": "B24DCCN935",
+    "studentName": "Phạm Đức Thịnh",
+    "courseCode": "INT1310",
+    "credits": 3,
+    "amount": 1500000
+  }
+]

@@ -1,0 +1,691 @@
+{
+  "info": {
+    "name": "Topic 06 · Tuition Integration",
+    "description": "Five demo scenarios for Academic and Finance. Use a local demo stack. Send the outage and recovery requests in order, using the terminal commands in the folder description.",
+    "schema": "https://schema.postman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "academicUrl",
+      "value": "http://localhost:8081",
+      "type": "string"
+    },
+    {
+      "key": "financeUrl",
+      "value": "http://localhost:8082",
+      "type": "string"
+    },
+    {
+      "key": "outageSyncIds",
+      "value": "[]",
+      "type": "string"
+    },
+    {
+      "key": "outageAsyncIds",
+      "value": "[]",
+      "type": "string"
+    },
+    {
+      "key": "idempotencyRequestId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "dlqRequestId",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "01. Normal Operation (Sync vs Async)",
+      "item": [
+        {
+          "name": "Create tuition through REST",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"Academic completed the attempt\", function () {",
+                  "    pm.expect(pm.response.json().academicStatus).to.eql(\"COMPLETED\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"requestId\": \"{{$guid}}\",\n  \"studentCode\": \"B24DCCN901\",\n  \"studentName\": \"Nguyễn Hoài An\",\n  \"courseCode\": \"INT1307\",\n  \"credits\": 2,\n  \"amount\": 1000000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{academicUrl}}/api/academic/tuitions/sync"
+          },
+          "response": []
+        },
+        {
+          "name": "Queue tuition through RabbitMQ",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 202\", function () {",
+                  "    pm.response.to.have.status(202);",
+                  "});",
+                  "pm.test(\"Academic queued the attempt\", function () {",
+                  "    pm.expect(pm.response.json().academicStatus).to.eql(\"QUEUED\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"requestId\": \"{{$guid}}\",\n  \"studentCode\": \"B24DCCN902\",\n  \"studentName\": \"Trần Minh Châu\",\n  \"courseCode\": \"INT1310\",\n  \"credits\": 3,\n  \"amount\": 1500000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{academicUrl}}/api/academic/tuitions/async"
+          },
+          "response": []
+        },
+        {
+          "name": "Check online overview",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Finance is online\", function () {",
+                  "    pm.expect(pm.response.json().financeOnline).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{academicUrl}}/api/academic/overview"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "02. Finance Outage & Recovery (5 Sync vs 5 Async + Overview)",
+      "description": "Before sending the first request, run docker compose stop finance-service. Send both batches and check the offline overview. Then run docker compose restart rabbitmq and docker compose start finance-service. Repeat the last overview request once Finance has processed the five queued messages.",
+      "item": [
+        {
+          "name": "Outage 5 SYNC requests",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"All five SYNC attempts report FAILED\", function () {",
+                  "    const rows = pm.response.json();",
+                  "    pm.expect(rows).to.have.lengthOf(5);",
+                  "    pm.expect(rows.every(row => row.academicStatus === \"FAILED\" && row.httpStatus === 503)).to.eql(true);",
+                  "    pm.collectionVariables.set(\"outageSyncIds\", JSON.stringify(rows.map(row => row.requestId)));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mode\": \"SYNC\",\n  \"count\": 5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{academicUrl}}/api/academic/demo/batch",
+            "description": "Run docker compose stop finance-service first."
+          },
+          "response": []
+        },
+        {
+          "name": "Outage 5 ASYNC requests",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"All five ASYNC attempts report QUEUED\", function () {",
+                  "    const rows = pm.response.json();",
+                  "    pm.expect(rows).to.have.lengthOf(5);",
+                  "    pm.expect(rows.every(row => row.academicStatus === \"QUEUED\" && row.httpStatus === 202)).to.eql(true);",
+                  "    pm.collectionVariables.set(\"outageAsyncIds\", JSON.stringify(rows.map(row => row.requestId)));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mode\": \"ASYNC\",\n  \"count\": 5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{academicUrl}}/api/academic/demo/batch"
+          },
+          "response": []
+        },
+        {
+          "name": "Check offline overview",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Finance is offline\", function () {",
+                  "    pm.expect(pm.response.json().financeOnline).to.eql(false);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{academicUrl}}/api/academic/overview"
+          },
+          "response": []
+        },
+        {
+          "name": "Check recovered overview",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"The five ASYNC attempts recovered and the five SYNC attempts failed\", function () {",
+                  "    const overview = pm.response.json();",
+                  "    const syncIds = JSON.parse(pm.collectionVariables.get(\"outageSyncIds\"));",
+                  "    const asyncIds = JSON.parse(pm.collectionVariables.get(\"outageAsyncIds\"));",
+                  "    pm.expect(overview.financeOnline).to.eql(true);",
+                  "    pm.expect(syncIds).to.have.lengthOf(5);",
+                  "    pm.expect(asyncIds).to.have.lengthOf(5);",
+                  "    pm.expect(overview.requests.filter(row => syncIds.includes(row.requestId) && row.academicStatus === \"FAILED\" && row.financeStatus === \"FAILED\")).to.have.lengthOf(5);",
+                  "    pm.expect(overview.requests.filter(row => asyncIds.includes(row.requestId) && row.financeStatus === \"PROCESSED\")).to.have.lengthOf(5);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{academicUrl}}/api/academic/overview",
+            "description": "Restart RabbitMQ and start Finance before sending this request. Repeat it after the queue drains."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "03. Load Benchmark Setup (Set 300ms delay + Batch)",
+      "description": "Use the sample batches to check the configured delay. The Python benchmark generates the 50-request concurrent workload.",
+      "item": [
+        {
+          "name": "Set Finance delay to 300 ms",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"300 ms applied\", function () {",
+                  "    pm.expect(pm.response.json().processingDelayMs).to.eql(300);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"processingDelayMs\": 300\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{financeUrl}}/api/finance/config"
+          },
+          "response": []
+        },
+        {
+          "name": "Send 5 SYNC requests",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"All five SYNC attempts report COMPLETED\", function () {",
+                  "    const rows = pm.response.json();",
+                  "    pm.expect(rows).to.have.lengthOf(5);",
+                  "    pm.expect(rows.every(row => row.academicStatus === \"COMPLETED\" && row.httpStatus === 201)).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mode\": \"SYNC\",\n  \"count\": 5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{academicUrl}}/api/academic/demo/batch"
+          },
+          "response": []
+        },
+        {
+          "name": "Send 5 ASYNC requests",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"All five ASYNC attempts report QUEUED\", function () {",
+                  "    const rows = pm.response.json();",
+                  "    pm.expect(rows).to.have.lengthOf(5);",
+                  "    pm.expect(rows.every(row => row.academicStatus === \"QUEUED\" && row.httpStatus === 202)).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mode\": \"ASYNC\",\n  \"count\": 5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{academicUrl}}/api/academic/demo/batch"
+          },
+          "response": []
+        },
+        {
+          "name": "Restore Finance delay to 0 ms",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"0 ms applied\", function () {",
+                  "    pm.expect(pm.response.json().processingDelayMs).to.eql(0);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"processingDelayMs\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{financeUrl}}/api/finance/config",
+            "description": "Send after Finance finishes processing the sample ASYNC batch."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "04. Idempotency (Send same requestId twice)",
+      "item": [
+        {
+          "name": "Create invoice with a fresh request ID",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"idempotencyRequestId\", pm.variables.replaceIn(\"{{$guid}}\"));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"requestId\": \"{{idempotencyRequestId}}\",\n  \"studentCode\": \"B24DCCN901\",\n  \"studentName\": \"Nguyễn Hoài An\",\n  \"courseCode\": \"INT1307\",\n  \"credits\": 2,\n  \"amount\": 1000000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{academicUrl}}/api/academic/tuitions/sync"
+          },
+          "response": []
+        },
+        {
+          "name": "Resend the request ID with another amount",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"requestId\": \"{{idempotencyRequestId}}\",\n  \"studentCode\": \"B24DCCN915\",\n  \"studentName\": \"Mai Đức Long\",\n  \"courseCode\": \"INT1332\",\n  \"credits\": 4,\n  \"amount\": 2500000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{academicUrl}}/api/academic/tuitions/sync"
+          },
+          "response": []
+        },
+        {
+          "name": "Verify one invoice with its original amount",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Only the original invoice exists\", function () {",
+                  "    const requestId = pm.collectionVariables.get(\"idempotencyRequestId\");",
+                  "    const invoices = pm.response.json().filter(invoice => invoice.requestId === requestId);",
+                  "    pm.expect(invoices).to.have.lengthOf(1);",
+                  "    pm.expect(invoices[0].amount).to.eql(1000000);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{financeUrl}}/api/finance/tuitions"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "05. Error Handling & DLQ (Send amount = -500000)",
+      "item": [
+        {
+          "name": "Reject invalid tuition over REST",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Academic stores the failed attempt\", function () {",
+                  "    pm.expect(pm.response.json().academicStatus).to.eql(\"FAILED\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"requestId\": \"{{$guid}}\",\n  \"studentCode\": \"B24DCCN913\",\n  \"studentName\": \"Võ Tường Vy\",\n  \"courseCode\": \"INT1307\",\n  \"credits\": 2,\n  \"amount\": -500000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{academicUrl}}/api/academic/tuitions/sync"
+          },
+          "response": []
+        },
+        {
+          "name": "Submit invalid tuition through RabbitMQ",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 202\", function () {",
+                  "    pm.response.to.have.status(202);",
+                  "});",
+                  "pm.test(\"Academic queued the invalid request for Finance\", function () {",
+                  "    const attempt = pm.response.json();",
+                  "    pm.expect(attempt.academicStatus).to.eql(\"QUEUED\");",
+                  "    pm.collectionVariables.set(\"dlqRequestId\", attempt.requestId);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"requestId\": \"{{$guid}}\",\n  \"studentCode\": \"B24DCCN913\",\n  \"studentName\": \"Võ Tường Vy\",\n  \"courseCode\": \"INT1307\",\n  \"credits\": 2,\n  \"amount\": -500000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{academicUrl}}/api/academic/tuitions/async"
+          },
+          "response": []
+        },
+        {
+          "name": "Verify the Finance DLQ audit event",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Finance recorded REJECTED_DLQ for this request\", function () {",
+                  "    const requestId = pm.collectionVariables.get(\"dlqRequestId\");",
+                  "    pm.expect(pm.response.json().some(log => log.requestId === requestId && log.eventType === \"REJECTED_DLQ\")).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{financeUrl}}/api/finance/audit-logs",
+            "description": "Send after Finance consumes the message. Check tuition.dlq in RabbitMQ Management."
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

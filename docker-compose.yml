@@ -1,0 +1,76 @@
+services:
+  mysql:
+    image: mysql:8.0
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        if [ -d /var/lib/mysql/mysql ]; then
+          exec docker-entrypoint.sh mysqld --init-file=/docker-entrypoint-initdb.d/init.sql
+        fi
+        exec docker-entrypoint.sh mysqld
+    environment:
+      MYSQL_ROOT_PASSWORD: demo-root
+    ports:
+      - "127.0.0.1:3307:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./mysql/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysql --protocol=TCP -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" -e 'SELECT 1'"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    hostname: rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    ports:
+      - "127.0.0.1:5672:5672"
+      - "127.0.0.1:15672:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+      - ./rabbitmq/guest.conf:/etc/rabbitmq/conf.d/30-guest.conf:ro
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 15s
+
+  finance-service:
+    build: ./finance-service
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      RABBITMQ_HOST: rabbitmq
+    ports:
+      - "127.0.0.1:8082:8082"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  academic-service:
+    build: ./academic-service
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      RABBITMQ_HOST: rabbitmq
+      FINANCE_BASE_URL: ${FINANCE_BASE_URL:-http://finance-service:8082}
+    ports:
+      - "127.0.0.1:8081:8081"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+volumes:
+  mysql_data:
+  rabbitmq_data:

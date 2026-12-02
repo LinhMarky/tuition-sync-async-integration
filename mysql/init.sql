@@ -1,0 +1,8 @@
+CREATE DATABASE IF NOT EXISTS academic_db CHARACTER SET utf8mb4;
+CREATE DATABASE IF NOT EXISTS finance_db CHARACTER SET utf8mb4;
+
+CREATE USER IF NOT EXISTS 'academic'@'%' IDENTIFIED BY 'demo-academic';
+CREATE USER IF NOT EXISTS 'finance'@'%' IDENTIFIED BY 'demo-finance';
+
+GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER ON academic_db.* TO 'academic'@'%';
+GRANT SELECT, INSERT, DELETE, CREATE, ALTER ON finance_db.* TO 'finance'@'%';

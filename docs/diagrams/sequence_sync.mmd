@@ -1,0 +1,22 @@
+sequenceDiagram
+    actor Client as Mini Dashboard / Postman
+    participant Academic as academic-service:8081
+    participant AcademicDB as academic_db
+    participant Finance as finance-service:8082
+    participant FinanceDB as finance_db
+
+    Client->>Academic: POST /api/academic/tuitions/sync
+    Academic->>AcademicDB: Lưu lần gửi và sentAt
+
+    alt Finance hoạt động, requestId mới
+        Academic->>Finance: POST /api/finance/tuitions
+        Finance->>FinanceDB: Commit hóa đơn và audit PROCESSED
+        Finance-->>Academic: 201 Created
+        Academic->>AcademicDB: Ghi COMPLETED, HTTP 201 và responseAt
+        Academic-->>Client: 201 Created
+    else Finance đã dừng
+        Academic-xFinance: Gọi REST bị từ chối hoặc hết thời gian kết nối
+        Academic->>AcademicDB: Ghi FAILED, HTTP 503 và lỗi kết nối
+        Academic-->>Client: 503 Service Unavailable
+        Note over Academic,Finance: Trong kịch bản này yêu cầu không đến Finance<br/>và không tạo hóa đơn (request lost)
+    end

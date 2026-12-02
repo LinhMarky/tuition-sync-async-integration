@@ -1,0 +1,32 @@
+flowchart TB
+    Client["Mini Dashboard / Postman"]
+    Academic["academic-service:8081"]
+    Finance["finance-service:8082"]
+    AcademicDB[("academic_db")]
+    FinanceDB[("finance_db")]
+
+    Client -->|"HTTP /api/academic"| Academic
+    Academic --- AcademicDB
+    Academic -->|"1. SYNC · REST HTTP"| Finance
+    Finance --- FinanceDB
+
+    subgraph Rabbit["RabbitMQ · rabbitmq:5672"]
+        Exchange["tuition.exchange<br/>Direct · durable"]
+        Queue["tuition.queue<br/>Durable · thông điệp persistent"]
+        DLX["tuition.dlx<br/>Direct · durable"]
+        DLQ["tuition.dlq<br/>Durable"]
+
+        Exchange -->|"tuition.create"| Queue
+        Queue -->|"Sau NACK · requeue=false"| DLX
+        DLX -->|"tuition.dlq"| DLQ
+    end
+
+    Academic -->|"2. ASYNC · AMQP JSON<br/>delivery_mode = 2"| Exchange
+    Queue <-->|"Giao thông điệp · prefetch = 1<br/>Manual ACK sau commit"| Finance
+
+    classDef service fill:#eaf2ff,stroke:#4264a1,color:#172b51
+    classDef database fill:#e9f7ef,stroke:#39775a,color:#153e2d
+    classDef messaging fill:#fff5dc,stroke:#a47b31,color:#533b15
+    class Academic,Finance service
+    class AcademicDB,FinanceDB database
+    class Exchange,Queue,DLX,DLQ messaging

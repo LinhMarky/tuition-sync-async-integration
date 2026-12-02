@@ -1,0 +1,40 @@
+sequenceDiagram
+    actor Client as Mini Dashboard / Postman
+    participant Academic as academic-service:8081
+    participant AcademicDB as academic_db
+    participant Exchange as RabbitMQ<br/>tuition.exchange
+    participant Queue as tuition.queue
+    participant Finance as finance-service:8082
+    participant FinanceDB as finance_db
+    participant DLX as tuition.dlx
+    participant DLQ as tuition.dlq
+
+    Client->>Academic: POST /api/academic/tuitions/async
+    Academic->>AcademicDB: Lưu lần gửi và sentAt
+    Academic->>Exchange: Publish JSON<br/>tuition.create, delivery_mode = 2
+    Exchange->>Queue: Định tuyến vào hàng đợi durable
+    Exchange-->>Academic: RabbitMQ gửi publisher confirm
+    Academic->>AcademicDB: Ghi QUEUED, HTTP 202 và responseAt
+    Academic-->>Client: 202 Accepted
+
+    opt Finance đang dừng
+        Note over Queue,Finance: Thông điệp chờ trong tuition.queue
+        Note over Exchange,Queue: docker compose restart rabbitmq<br/>Thông điệp persistent được giữ trong volume rabbitmq_data
+        Note over Finance: docker compose start finance-service
+    end
+
+    Queue-->>Finance: Giao thông điệp với prefetch = 1
+    alt Dữ liệu sai, ví dụ amount = -500000
+        Finance->>FinanceDB: Ghi audit REJECTED_DLQ
+        Finance-->>Queue: basicNack(deliveryTag, false, false)
+        Queue->>DLX: Dead-letter với routing key tuition.dlq
+        DLX->>DLQ: Lưu thông điệp lỗi
+    else Dữ liệu hợp lệ
+        Finance->>FinanceDB: Kiểm tra request_id và ràng buộc UNIQUE
+        alt request_id mới
+            Finance->>FinanceDB: Commit hóa đơn và audit PROCESSED
+        else request_id đã có
+            Finance->>FinanceDB: Commit audit DUPLICATE_IGNORED<br/>và giữ hóa đơn gốc
+        end
+        Finance-->>Queue: Manual ACK sau khi giao dịch DB commit
+    end

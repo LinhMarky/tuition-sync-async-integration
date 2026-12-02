@@ -1,0 +1,546 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tích hợp học phí | Academic</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #17243a;
+      --muted: #52637a;
+      --line: #dce4ee;
+      --surface: #fff;
+      --canvas: #f2f5fb;
+      --nav: #14233f;
+      --blue: #2154c5;
+      --indigo: #5942aa;
+      --mono: "Cascadia Mono", "SFMono-Regular", Consolas, monospace;
+      font-family: "Segoe UI", system-ui, sans-serif;
+      color: var(--ink);
+      background: var(--canvas);
+      font-synthesis: none;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; }
+    h1, h2, p { margin: 0; }
+    button, input, select { font: inherit; }
+    .shell { width: min(96rem, calc(100% - 3rem)); margin: auto; }
+    .topbar { background: var(--nav); color: white; }
+    .navigation {
+      min-height: 4.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem 1.2rem;
+      padding-block: 0.75rem;
+    }
+    .brand { display: flex; align-items: center; gap: 0.75rem; font-size: 1.125rem; font-weight: 700; }
+    .brand-mark {
+      width: 2.125rem;
+      height: 2.125rem;
+      border-radius: 0.6rem;
+      border: 1px solid #7394ef;
+      background: #285ac0;
+      display: grid;
+      place-items: center;
+    }
+    .brand-mark::after {
+      content: "";
+      width: 0.95rem;
+      height: 0.72rem;
+      border-block: 2px solid white;
+      background: linear-gradient(white, white) center / 100% 2px no-repeat;
+    }
+    .toolbar, .finance-state, .delay-control, .section-meta, .primary-actions {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+    }
+    .toolbar { gap: 0.75rem 1rem; }
+    .finance-state, .delay-control { font-size: 0.875rem; color: #dbe5fa; }
+    .finance-state { white-space: nowrap; }
+    button, .toolbar a, select {
+      padding: 0.62rem 0.85rem;
+      border: 1px solid var(--line);
+      border-radius: 0.5rem;
+      color: var(--ink);
+      background: var(--surface);
+      font-size: 0.875rem;
+      font-weight: 600;
+      line-height: 1.35;
+      cursor: pointer;
+    }
+    button:hover:not(:disabled) { background: #f1f5fd; border-color: #adbed8; }
+    button:disabled, select:disabled { cursor: default; opacity: 0.55; }
+    .toolbar a, .toolbar select, .toolbar button {
+      border-color: #4e6286;
+      background: #213553;
+      color: white;
+      text-decoration: none;
+    }
+    .toolbar a:hover, .toolbar button:hover:not(:disabled) { background: #2b4367; border-color: #8295b7; }
+    .toolbar select {
+      appearance: none;
+      padding-right: 1.9rem;
+      background-image: linear-gradient(45deg, transparent 50%, #dbe5fa 50%),
+                        linear-gradient(135deg, #dbe5fa 50%, transparent 50%);
+      background-size: 0.3rem 0.3rem;
+      background-position: right 0.95rem center, right 0.65rem center;
+      background-repeat: no-repeat;
+    }
+    .toolbar .reset { border-color: #a86370; color: #ffd6dc; }
+    :focus-visible { outline: 2px solid #4772e0; outline-offset: 3px; }
+    .toolbar :focus-visible { outline-color: #bdcfff; }
+    main { padding: 1.65rem 0 2rem; }
+    .page-title { margin-bottom: 1.25rem; }
+    h1 { font-size: clamp(1.65rem, 3vw, 2.15rem); line-height: 1.2; letter-spacing: -0.035em; }
+    .page-title p { margin-top: 0.35rem; color: var(--muted); }
+    h2 { font-size: 1.125rem; letter-spacing: -0.015em; }
+    .controls { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 1rem; }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 0.8rem;
+      box-shadow: 0 2px 5px #15284e08;
+      min-width: 0;
+    }
+    .form-panel, .demo-panel { padding: 1.1rem 1.2rem; }
+    .form-panel h2, .demo-panel h2 { margin-bottom: 0.85rem; }
+    .fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem; }
+    .fields label { display: grid; gap: 0.35rem; font-size: 0.875rem; font-weight: 600; min-width: 0; }
+    .fields input {
+      width: 100%;
+      min-width: 0;
+      border: 1px solid #bac9de;
+      border-radius: 0.5rem;
+      padding: 0.55rem 0.65rem;
+      background: #f9fbfe;
+      color: var(--ink);
+    }
+    .fields input::placeholder { color: #64748b; opacity: 1; }
+    .primary-actions { margin-top: 1rem; }
+    .primary-actions button { color: white; }
+    .primary-actions .sync { background: var(--blue); border-color: var(--blue); }
+    .primary-actions .async { background: var(--indigo); border-color: var(--indigo); }
+    .primary-actions .sync:hover:not(:disabled) { background: #1745ab; border-color: #1745ab; }
+    .primary-actions .async:hover:not(:disabled) { background: #45328f; border-color: #45328f; }
+    .demo-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.65rem; }
+    .demo-actions .wide { grid-column: 1 / -1; }
+    .demo-actions .dlq { color: #672598; background: #faf5ff; border-color: #dfcaee; }
+    .demo-actions .dlq:hover:not(:disabled) { background: #f1e8ff; border-color: #cba5e8; }
+    .notice {
+      margin: 0.8rem 0;
+      min-height: 1.3rem;
+      color: var(--muted);
+      font-size: 0.875rem;
+      overflow-wrap: anywhere;
+    }
+    .notice[data-error="true"] { color: #a51f36; }
+    .section-heading {
+      min-height: 3.75rem;
+      padding: 0.8rem 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+    }
+    .section-meta { font-size: 0.875rem; color: var(--muted); }
+    .section-meta button { padding: 0.4rem 0.7rem; }
+    .table-frame { overflow: auto; border-top: 1px solid var(--line); }
+    .requests-frame { max-height: 22rem; border-radius: 0 0 0.8rem 0.8rem; }
+    table { border-collapse: separate; border-spacing: 0; width: 100%; text-align: left; }
+    .requests-table { min-width: 75rem; }
+    th, td { font-size: 0.875rem; padding: 0.6rem 0.65rem; }
+    .requests-table :is(th, td) { padding-inline: 0.52rem; }
+    th { position: sticky; top: 0; background: #eaf0f9; color: #344967; z-index: 1; font-weight: 700; }
+    td { border-top: 1px solid #e9eef6; vertical-align: middle; }
+    tbody tr:first-child td { border-top: 0; }
+    tbody tr:nth-child(even) td { background: #f8fafd; }
+    .empty { color: var(--muted); padding: 1.35rem 1rem; }
+    .request-id {
+      display: block;
+      max-width: 8.6rem;
+      color: #253b64;
+      text-overflow: ellipsis;
+      overflow: hidden;
+      white-space: nowrap;
+      font-family: var(--mono);
+    }
+    .student-name { display: block; min-width: 7.8rem; font-weight: 600; overflow-wrap: anywhere; }
+    .quiet { display: block; color: var(--muted); font-size: 0.8125rem; }
+    .time { display: block; white-space: nowrap; font-family: var(--mono); font-size: 0.8125rem; }
+    .numeric { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.22rem 0.43rem;
+      border-radius: 0.35rem;
+      font-size: 0.8125rem;
+      font-weight: 700;
+      line-height: 1.25;
+      white-space: nowrap;
+    }
+    .pill.green { background: #dff5e9; color: #075637; }
+    .pill.red { background: #fde7e9; color: #952337; }
+    .pill.blue { background: #e3edff; color: #204991; }
+    .pill.amber { background: #fef0ce; color: #825106; }
+    .pill.purple { background: #f0e4fb; color: #682e9c; }
+    .pill.neutral { background: #e8eef6; color: #3c506e; }
+    .audit-panel { margin-top: 1rem; }
+    .audit-frame { max-height: 15rem; border-radius: 0 0 0.8rem 0.8rem; }
+    .audit-frame table { min-width: 39rem; }
+    .audit-frame td:last-child { overflow-wrap: anywhere; }
+    @media (max-width: 64rem) {
+      .navigation { flex-wrap: wrap; }
+      .controls { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 37rem) {
+      .shell { width: calc(100% - 1.5rem); }
+      main { padding-top: 1.25rem; }
+      .form-panel, .demo-panel { padding-inline: 0.85rem; }
+      .fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .primary-actions button { flex: 1 0 12rem; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell navigation">
+      <div class="brand"><span class="brand-mark" aria-hidden="true"></span>Academic</div>
+      <div class="toolbar">
+        <div class="finance-state"><span>Finance</span><span id="finance-status" class="pill neutral" role="status">ĐANG KẾT NỐI</span></div>
+        <a href="http://localhost:15672" target="_blank" rel="noopener">RabbitMQ UI</a>
+        <label class="delay-control">Độ trễ Finance
+          <select id="finance-delay" disabled>
+            <option value="0">0 ms</option>
+            <option value="300">300 ms</option>
+            <option id="other-delay" hidden disabled></option>
+          </select>
+        </label>
+        <button id="reset" class="reset" type="button">Reset dữ liệu demo</button>
+      </div>
+    </div>
+  </header>
+  <main class="shell">
+    <div class="page-title">
+      <h1>Tích hợp học phí</h1>
+      <p>Theo dõi yêu cầu từ Academic đến Finance qua REST và RabbitMQ.</p>
+    </div>
+    <div class="controls">
+      <section class="panel form-panel" aria-labelledby="tuition-heading">
+        <h2 id="tuition-heading">Gửi yêu cầu học phí</h2>
+        <form id="tuition-form">
+          <div class="fields">
+            <label>Request ID<input name="requestId" placeholder="Tự tạo nếu để trống" maxlength="64" autocomplete="off"></label>
+            <label>Mã sinh viên<input name="studentCode" value="SV001" maxlength="64" required></label>
+            <label>Họ và tên<input name="studentName" value="Nguyễn Minh An" maxlength="255"></label>
+            <label>Mã học phần<input name="courseCode" value="INT101" maxlength="64"></label>
+            <label>Số tín chỉ<input name="credits" value="3" type="number" min="0" max="2147483647" step="1"></label>
+            <label>Số tiền (₫)<input name="amount" value="1500000" type="number" min="0.01" max="9999999999.99" step="0.01" required></label>
+          </div>
+          <div class="primary-actions">
+            <button class="sync" type="submit" value="sync">Gửi Đồng bộ (REST)</button>
+            <button class="async" type="submit" value="async">Gửi Bất đồng bộ (RabbitMQ)</button>
+          </div>
+        </form>
+      </section>
+      <section class="panel demo-panel" aria-labelledby="demo-heading">
+        <h2 id="demo-heading">Kịch bản demo</h2>
+        <div class="demo-actions">
+          <button id="duplicate" class="wide" type="button" disabled>Gửi trùng Request ID gần nhất (Test Idempotency)</button>
+          <button type="button" data-batch="SYNC">Gửi 5 yêu cầu (Sync)</button>
+          <button type="button" data-batch="ASYNC">Gửi 5 yêu cầu (Async)</button>
+          <button id="dlq" class="wide dlq" type="button">Test Dữ liệu lỗi vào DLQ (amount = -500000)</button>
+        </div>
+      </section>
+    </div>
+    <p class="notice" id="notice" role="status" aria-live="polite"></p>
+    <section class="panel" aria-labelledby="requests-heading">
+      <header class="section-heading">
+        <h2 id="requests-heading">Lịch sử yêu cầu</h2>
+        <div class="section-meta">
+          <span id="request-count">0 yêu cầu</span>
+          <span id="refresh-state">Tự làm mới mỗi 2 giây</span>
+          <button id="pause" type="button">Tạm dừng</button>
+        </div>
+      </header>
+      <div class="table-frame requests-frame" tabindex="0" role="region" aria-label="Lịch sử yêu cầu, thời gian UTC">
+        <table class="requests-table">
+          <thead>
+            <tr>
+              <th scope="col">Request ID</th><th scope="col">Sinh viên</th><th scope="col" class="numeric">Số tiền</th>
+              <th scope="col">Chế độ</th><th scope="col">Trạng thái<br>Academic</th><th scope="col">Trạng thái<br>Finance</th>
+              <th scope="col">sent_at<br><span class="quiet">UTC</span></th>
+              <th scope="col">received_at<br><span class="quiet">UTC</span></th>
+              <th scope="col">processed_at<br><span class="quiet">UTC</span></th>
+              <th scope="col" class="numeric">Phản hồi<br>Academic (ms)</th>
+              <th scope="col" class="numeric">Chờ Queue<br>(ms)</th><th scope="col" class="numeric">Tổng xử lý<br>(ms)</th>
+            </tr>
+          </thead>
+          <tbody id="requests"><tr><td colspan="12" class="empty">Đang tải yêu cầu…</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+    <section class="panel audit-panel" aria-labelledby="audit-heading">
+      <header class="section-heading"><h2 id="audit-heading">Audit Logs · Finance</h2><span id="audit-count" class="section-meta">0 sự kiện</span></header>
+      <div class="table-frame audit-frame" tabindex="0" role="region" aria-label="Audit Logs Finance">
+        <table>
+          <thead><tr><th scope="col">Sự kiện</th><th scope="col">Request ID</th><th scope="col">Chế độ</th><th scope="col">Thời điểm (UTC)</th><th scope="col">Chi tiết</th></tr></thead>
+          <tbody id="audit-logs"><tr><td colspan="5" class="empty">Đang tải nhật ký…</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const apiBase = '/api/academic';
+    const form = document.querySelector('#tuition-form');
+    const financeBadge = document.querySelector('#finance-status');
+    const delay = document.querySelector('#finance-delay');
+    const otherDelay = document.querySelector('#other-delay');
+    const duplicateButton = document.querySelector('#duplicate');
+    const pauseButton = document.querySelector('#pause');
+    const notice = document.querySelector('#notice');
+    const requests = document.querySelector('#requests');
+    const auditLogs = document.querySelector('#audit-logs');
+    const actionButtons = document.querySelectorAll('button:not(#pause)');
+    const tones = {
+      ONLINE: 'green', COMPLETED: 'green', PROCESSED: 'green', QUEUED: 'blue', WAITING: 'blue',
+      OFFLINE: 'red', FAILED: 'red', DUPLICATE_IGNORED: 'amber', REJECTED_DLQ: 'purple'
+    };
+    const eventDetails = {
+      'Invoice created': 'Đã tạo hóa đơn',
+      'Invoice already exists': 'Hóa đơn đã tồn tại'
+    };
+    const currency = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 });
+    let lastRequest = null;
+    let financeOnline = false;
+    let paused = false;
+    let acting = false;
+    let activeRefresh;
+
+    function element(tag, className, text) {
+      const node = document.createElement(tag);
+      node.className = className;
+      if (text != null) node.textContent = text;
+      return node;
+    }
+
+    function badge(status) {
+      return element('span', 'pill ' + (tones[status] || 'neutral'), status);
+    }
+
+    function idLabel(value) {
+      const node = element('span', 'request-id', value ?? '—');
+      node.title = value ?? '';
+      return node;
+    }
+
+    function timeLabel(value) {
+      if (!value) return '—';
+      const iso = new Date(value).toISOString();
+      const node = element('time', '');
+      node.dateTime = value;
+      node.title = iso;
+      node.append(element('span', 'time', iso.slice(11, 23)), element('span', 'quiet', iso.slice(0, 10)));
+      return node;
+    }
+
+    function cell(row, value, className = '') {
+      const td = element('td', className);
+      td.append(value ?? '—');
+      row.append(td);
+    }
+
+    function emptyRow(columns, message) {
+      const row = document.createElement('tr');
+      const td = element('td', 'empty', message);
+      td.colSpan = columns;
+      row.append(td);
+      return row;
+    }
+
+    function requestRow(request) {
+      const row = document.createElement('tr');
+      const student = element('span', '');
+      student.append(element('span', 'student-name', request.studentName || request.studentCode));
+      if (request.studentName) student.append(element('span', 'quiet', request.studentCode));
+      const academic = badge(request.academicStatus || 'WAITING');
+      if (request.errorMessage) academic.title = request.errorMessage;
+      cell(row, idLabel(request.requestId));
+      cell(row, student);
+      cell(row, currency.format(request.amount) + ' ₫', 'numeric');
+      cell(row, request.mode);
+      cell(row, academic);
+      cell(row, badge(request.financeStatus));
+      cell(row, timeLabel(request.sentAt));
+      cell(row, timeLabel(request.receivedAt));
+      cell(row, timeLabel(request.processedAt));
+      cell(row, request.academicResponseMs, 'numeric');
+      cell(row, request.queueWaitMs, 'numeric');
+      cell(row, request.endToEndMs, 'numeric');
+      return row;
+    }
+
+    function auditRow(log) {
+      const row = document.createElement('tr');
+      cell(row, badge(log.eventType));
+      cell(row, idLabel(log.requestId));
+      cell(row, log.sourceMode);
+      cell(row, timeLabel(log.createdAt));
+      cell(row, eventDetails[log.detail] || log.detail);
+      return row;
+    }
+
+    function setFinanceState(online) {
+      financeOnline = online;
+      financeBadge.textContent = online ? 'ONLINE' : 'OFFLINE';
+      financeBadge.className = online ? 'pill green' : 'pill red';
+    }
+
+    function syncControls() {
+      for (const button of actionButtons) button.disabled = acting;
+      duplicateButton.disabled = acting || !lastRequest;
+      delay.disabled = acting || !financeOnline;
+    }
+
+    function render(overview) {
+      setFinanceState(overview.financeOnline);
+      if (financeOnline) {
+        const value = String(overview.processingDelayMs);
+        otherDelay.hidden = value === '0' || value === '300';
+        otherDelay.value = value + '-custom';
+        otherDelay.textContent = value + ' ms';
+        delay.value = otherDelay.hidden ? value : otherDelay.value;
+      }
+
+      lastRequest = overview.requests.find(request =>
+        request.amount > 0 && ['COMPLETED', 'QUEUED'].includes(request.academicStatus));
+      document.querySelector('#request-count').textContent = overview.requests.length + ' yêu cầu';
+      document.querySelector('#audit-count').textContent = financeOnline ? overview.auditLogs.length + ' sự kiện' : 'Finance OFFLINE';
+      requests.replaceChildren(...(overview.requests.length ? overview.requests.map(requestRow)
+        : [emptyRow(12, 'Chưa có yêu cầu học phí.')]));
+      auditLogs.replaceChildren(...(overview.auditLogs.length ? overview.auditLogs.map(auditRow)
+        : [emptyRow(5, financeOnline ? 'Chưa có sự kiện Finance.' : 'Tạm thời không tải được nhật ký Finance.')]));
+      syncControls();
+    }
+
+    async function api(path, { method = 'GET', body, signal } = {}) {
+      const response = await fetch(apiBase + path, {
+        method, signal, cache: 'no-store',
+        headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+        body: body === undefined ? undefined : JSON.stringify(body)
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(data?.errorMessage || data?.message || 'HTTP ' + response.status);
+      return data;
+    }
+
+    async function refresh(force = false) {
+      if (activeRefresh && !force) return;
+      activeRefresh?.abort();
+      const controller = new AbortController();
+      activeRefresh = controller;
+      try {
+        const overview = await api('/overview', { signal: controller.signal });
+        if (!controller.signal.aborted) render(overview);
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          setFinanceState(false);
+          syncControls();
+          if (!notice.textContent) showNotice('Không tải được dữ liệu Academic.', true);
+        }
+      } finally {
+        if (activeRefresh === controller) activeRefresh = null;
+      }
+    }
+
+    function showNotice(message, isError = false) {
+      notice.textContent = message;
+      notice.dataset.error = isError;
+    }
+
+    async function perform(action) {
+      if (acting) return;
+      acting = true;
+      syncControls();
+      showNotice('Đang thực hiện…');
+      try {
+        showNotice(await action());
+      } catch (error) {
+        showNotice('Thao tác thất bại. ' + error.message, true);
+      } finally {
+        await refresh(true);
+        acting = false;
+        syncControls();
+      }
+    }
+
+    function submission() {
+      const data = Object.fromEntries(new FormData(form));
+      data.credits = data.credits === '' ? null : Number(data.credits);
+      data.amount = Number(data.amount);
+      return data;
+    }
+
+    async function send(mode, body) {
+      const result = await api('/tuitions/' + mode, { method: 'POST', body });
+      return (result.academicStatus === 'QUEUED' ? 'Đã đưa vào hàng đợi' : 'Đã nhận phản hồi Finance') + ' · ' + result.requestId;
+    }
+
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      perform(() => send(event.submitter?.value || 'sync', submission()));
+    });
+
+    duplicateButton.addEventListener('click', () => {
+      const { requestId, studentCode, studentName, courseCode, credits, amount, mode } = lastRequest;
+      perform(() => send(mode.toLowerCase(), { requestId, studentCode, studentName, courseCode, credits, amount }));
+    });
+
+    for (const button of document.querySelectorAll('[data-batch]')) {
+      button.addEventListener('click', () => perform(async () => {
+        const result = await api('/demo/batch', { method: 'POST', body: { mode: button.dataset.batch, count: 5 } });
+        const failed = result.filter(request => request.academicStatus === 'FAILED').length;
+        return failed ? 'Đã gửi ' + result.length + ' yêu cầu, ' + failed + ' yêu cầu thất bại.' : 'Đã gửi ' + result.length + ' yêu cầu.';
+      }));
+    }
+
+    document.querySelector('#dlq').addEventListener('click', () => perform(async () => {
+      const result = await api('/tuitions/async', {
+        method: 'POST',
+        body: { studentCode: 'SV-DLQ', studentName: 'Hồ sơ thử DLQ', courseCode: 'INT101', credits: 3, amount: -500000 }
+      });
+      return 'Đã gửi dữ liệu lỗi qua RabbitMQ · ' + result.requestId;
+    }));
+
+    delay.addEventListener('change', () => perform(async () => {
+      const config = await api('/finance/config', { method: 'POST', body: { processingDelayMs: Number(delay.value) } });
+      return 'Độ trễ Finance đã đặt thành ' + config.processingDelayMs + ' ms.';
+    }));
+
+    document.querySelector('#reset').addEventListener('click', () => perform(async () => {
+      const result = await api('/reset', { method: 'DELETE' });
+      form.elements.requestId.value = '';
+      return result.financeReset ? 'Đã reset dữ liệu Academic và Finance.' : 'Đã reset Academic. Finance đang không khả dụng.';
+    }));
+
+    pauseButton.addEventListener('click', () => {
+      paused = !paused;
+      pauseButton.textContent = paused ? 'Tiếp tục' : 'Tạm dừng';
+      document.querySelector('#refresh-state').textContent = paused ? 'Đã tạm dừng làm mới' : 'Tự làm mới mỗi 2 giây';
+      if (paused && !acting) activeRefresh?.abort();
+      if (!paused) refresh(true);
+    });
+
+    refresh();
+    setInterval(() => {
+      if (!paused && !acting) refresh();
+    }, 2000);
+  </script>
+</body>
+</html>
