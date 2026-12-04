@@ -1,0 +1,58 @@
+DANH SÁCH MINH CHỨNG – Bùi Thị Thái An – Chủ đề 06
+Chạy lại trên Windows 11, Docker Desktop 4.101.0, ngày 03–04/12/2026.
+Kết quả: 5/5 kịch bản đúng như mô tả trong README, mọi test Postman PASSED.
+
+00 – Khởi động hệ thống
+  00_00_docker_engine_running.png – Docker Desktop đã chạy (Engine running)
+  00_00b_kiem_tra_cong_trong.png – 5 cổng 8081, 8082, 15672, 5672, 3307 đều trống
+  00_01_docker_compose_ps.png – Đủ 4 container chạy, MySQL và RabbitMQ healthy
+  00_02_dashboard_online.png – Dashboard mở được, Finance ONLINE
+  00_03_rabbitmq_queues.png – Có tuition.queue (D, DLX, DLK) và tuition.dlq (D)
+  00_04_postman_collection.png – Nhập collection Postman đủ 5 thư mục, 17 request
+
+Kịch bản 01 – Hoạt động bình thường
+  01_01_dashboard_sync_async.png – SYNC: COMPLETED/PROCESSED; ASYNC: QUEUED rồi PROCESSED, có thời gian chờ queue
+  01_02_postman_rest_201.png – REST trả 201, 2/2 test PASSED
+  01_02a_postman_rest_response.png – Phản hồi REST: mode SYNC, academicStatus COMPLETED, httpStatus 201
+  01_03_postman_async_202.png – RabbitMQ trả 202, 2/2 test PASSED
+  01_04_postman_overview.png – Overview 200, Finance is online
+
+Kịch bản 02 – Finance dừng và phục hồi
+  02_01_terminal_stop_finance.png – Dừng finance-service
+  02_02_dashboard_offline.png – Finance OFFLINE, bảng đã reset trống
+  02_03_postman_sync_503.png – 5 yêu cầu SYNC đều FAILED (503)
+  02_04_postman_async_202.png – 5 yêu cầu ASYNC đều QUEUED (202)
+  02_05_postman_offline_overview.png – Overview xác nhận Finance offline
+  02_06a_dashboard_5async_waiting.png – 5 ASYNC: Academic QUEUED, Finance WAITING
+  02_06b_dashboard_5sync_failed.png – 5 SYNC: FAILED ở cả Academic và Finance
+  02_07_rabbitmq_ready_5.png – tuition.queue giữ Ready = 5 khi Finance dừng
+  02_08a_terminal_restart_rabbitmq.png – Lệnh docker compose restart rabbitmq
+  02_08b_terminal_ps_sau_restart.png – rabbitmq Up 2 minutes (vừa khởi động lại), finance-service vẫn dừng
+  02_09_rabbitmq_ready_5_sau_restart.png – Sau khi RabbitMQ khởi động lại vẫn Ready = 5 (durable + persistent)
+  02_10_terminal_start_finance.png – Bật lại finance-service
+  02_11_dashboard_5processed.png – 5 ASYNC chuyển PROCESSED, chờ queue khoảng 618.000 ms
+  02_12_rabbitmq_ready_0.png – Queue đã được Finance xử lý hết, Ready = 0
+  02_13_postman_recovered_pass.png – 5 ASYNC phục hồi, 5 SYNC vẫn thất bại: test PASSED
+
+Kịch bản 03 – So sánh khi có tải (Finance trễ 300 ms)
+  03_01_postman_delay_300.png – Đặt độ trễ Finance 300 ms
+  03_02_postman_5sync.png – 5 SYNC đều COMPLETED
+  03_03_postman_5async.png – 5 ASYNC đều QUEUED
+  03_04a_dashboard_async.png – ASYNC: phản hồi 11-24 ms, chờ queue tăng dần 21 -> 1233 ms
+  03_04b_dashboard_sync.png – SYNC: phản hồi 326-344 ms, chờ queue 10-17 ms
+  03_05_postman_delay_0.png – Trả độ trễ Finance về 0 ms
+
+Kịch bản 04 – Gửi trùng request ID
+  04_01_postman_lan1_201.png – Lần gửi đầu: 201, tạo hóa đơn
+  04_02_postman_lan2_200.png – Gửi lại cùng requestId: 200, không tạo mới
+  04_02b_postman_lan2_response.png – Lần gửi lại có amount 2.500.000 nhưng cùng requestId
+  04_03_postman_verify_1_hoa_don.png – Chỉ còn hóa đơn gốc (1.000.000 đ)
+  04_04_dashboard_duplicate.png – 1 PROCESSED + 2 DUPLICATE_IGNORED cho cùng requestId
+
+Kịch bản 05 – Dữ liệu sai và DLQ
+  05_01_rabbitmq_dlq_truoc.png – tuition.dlq Ready = 0 trước khi gửi
+  05_02_postman_rest_400.png – REST từ chối amount âm bằng 400
+  05_03_postman_async_202.png – RabbitMQ vẫn nhận (202)
+  05_04_postman_audit_rejected_dlq.png – Finance ghi audit REJECTED_DLQ
+  05_05_rabbitmq_dlq_sau.png – tuition.dlq Ready = 1
+  05_06_dashboard_rejected_dlq.png – ASYNC REJECTED_DLQ: amount must be greater than 0; SYNC FAILED
