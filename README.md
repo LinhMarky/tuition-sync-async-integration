@@ -132,6 +132,4 @@ Trong Postman, chọn **Import** và mở tệp collection. Giữ `academicUrl` 
 
 [Dữ liệu giả lập](mock-data/sample_enrollments.json) và [cách mở rộng](mock-data/README.md)
 
-## Công cụ hỗ trợ
 
-Nhóm 30 sử dụng công cụ AI để hỗ trợ sinh mã khung, soạn cấu hình và gỡ lỗi. Nhóm đã kiểm chứng toàn bộ quyết định kiến trúc, logic tích hợp và kết quả của các lượt chạy kiểm thử.
