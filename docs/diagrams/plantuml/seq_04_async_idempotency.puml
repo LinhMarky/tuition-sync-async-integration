@@ -1,0 +1,35 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam style strictuml
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 13
+skinparam sequence {
+  ParticipantBackgroundColor #C8E4FB
+  ParticipantBorderColor #2B5B84
+  LifeLineBorderColor #444444
+  LifeLineBackgroundColor #8EC5F0
+  ArrowColor #111111
+  NoteBackgroundColor #FFFFFF
+  NoteBorderColor #444444
+}
+
+participant "RabbitMQ\n(tuition.queue)" as Broker
+participant "Finance Consumer\n(TuitionService)" as Finance
+participant "Finance DB\n(UNIQUE request_id)" as DB
+
+Broker ->> Finance : 1: Giao tin mang request_id đã tồn tại
+activate Broker
+activate Finance
+Finance -> DB : 2: Kiểm tra existsByRequestId() và khóa UNIQUE
+activate DB
+DB --> Finance : 3: Xác nhận hóa đơn gốc đã tồn tại
+deactivate DB
+Finance -> DB : 4: Ghi nhật ký DUPLICATE_IGNORED (commit)
+activate DB
+DB --> Finance : 5: Xác nhận lưu nhật ký thành công
+deactivate DB
+Finance --> Broker : 6: Gửi Manual ACK để kết thúc bản tin trùng
+deactivate Finance
+deactivate Broker
+@enduml

@@ -1,0 +1,42 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam style strictuml
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 13
+skinparam sequence {
+  ParticipantBackgroundColor #C8E4FB
+  ParticipantBorderColor #2B5B84
+  LifeLineBorderColor #444444
+  LifeLineBackgroundColor #8EC5F0
+  ArrowColor #111111
+  GroupBorderColor #333333
+  GroupBackgroundColor #FFFFFF
+}
+
+participant "Dashboard / Postman" as Client
+participant "Academic Service\n(8081)" as Academic
+participant "Finance Service\n(8082)" as Finance
+participant "Finance DB\n(MySQL)" as DB
+
+Client -> Academic : 1: POST /api/academic/tuitions/sync
+activate Client
+activate Academic
+Academic -> Academic : 2: Lưu lần gửi và sent_at (academic_db)
+alt Finance hoạt động, mã yêu cầu mới
+  Academic -> Finance : 3: POST /api/finance/tuitions (timeout 2s / 5s)
+  activate Finance
+  Finance -> DB : 4: Xác thực, lưu hóa đơn và audit PROCESSED
+  activate DB
+  DB --> Finance : 5: Xác nhận commit giao dịch
+  deactivate DB
+  Finance --> Academic : 6: 201 Created (dữ liệu hóa đơn)
+  deactivate Finance
+  Academic --> Client : 7: Cập nhật COMPLETED, trả 201 Created
+else Finance đang dừng hoặc lỗi kết nối
+  Academic -x Finance : 3': Gọi REST thất bại (ngoại lệ I/O)
+  Academic --> Client : 4': Cập nhật FAILED, trả 503 (0 hóa đơn)
+end
+deactivate Academic
+deactivate Client
+@enduml

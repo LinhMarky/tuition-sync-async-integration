@@ -1,0 +1,36 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam style strictuml
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 13
+skinparam sequence {
+  ParticipantBackgroundColor #C8E4FB
+  ParticipantBorderColor #2B5B84
+  LifeLineBorderColor #444444
+  LifeLineBackgroundColor #8EC5F0
+  ArrowColor #111111
+  NoteBackgroundColor #FFFFFF
+  NoteBorderColor #444444
+}
+
+participant "Finance DB\n(message_audit_logs)" as DB
+participant "Finance Consumer\n(TuitionConsumer)" as Consumer
+participant "RabbitMQ\n(tuition.queue)" as Queue
+participant "Dead-Letter\n(tuition.dlx -> tuition.dlq)" as DLQ
+
+Queue ->> Consumer : 1: Giao thông điệp lỗi (amount <= 0 hoặc sai JSON)
+activate Queue
+activate Consumer
+Consumer -> Consumer : 2: Kiểm tra @Positive -> Vi phạm ràng buộc
+Consumer -> DB : 3: Ghi sự kiện REJECTED_DLQ kèm lỗi (commit)
+activate DB
+DB --> Consumer : 4: Xác nhận lưu nhật ký lỗi
+deactivate DB
+Consumer --> Queue : 5: basicNack(deliveryTag, requeue = false)
+deactivate Consumer
+Queue ->> DLQ : 6: Chuyển hướng sang tuition.dlq (Ready +1)
+activate DLQ
+deactivate DLQ
+deactivate Queue
+@enduml

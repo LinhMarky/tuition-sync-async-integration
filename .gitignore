@@ -31,3 +31,8 @@ __pycache__/
 Nhom30_ChuDe06_TichHopHeThong/
 docs/bao_ve_noi_bo/
 docs/submission/
+docs/BaoCao/
+scripts/assets/
+scripts/build_submission_bundle.py
+ON_TAP_BAO_VE_NHOM30.*
+BANG_THUC_HANH_DEMO_NHOM30.*

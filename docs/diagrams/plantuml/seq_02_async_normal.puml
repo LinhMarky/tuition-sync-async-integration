@@ -1,0 +1,36 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam style strictuml
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 13
+skinparam sequence {
+  ParticipantBackgroundColor #C8E4FB
+  ParticipantBorderColor #2B5B84
+  LifeLineBorderColor #444444
+  LifeLineBackgroundColor #8EC5F0
+  ArrowColor #111111
+}
+
+participant "Dashboard / Postman" as Client
+participant "Academic Service\n(Producer)" as Academic
+participant "RabbitMQ\n(tuition.queue)" as Broker
+participant "Finance Service & DB\n(Consumer)" as Finance
+
+Client -> Academic : 1: POST /api/academic/tuitions/async
+activate Client
+activate Academic
+Academic -> Academic : 2: Lưu lần gửi và sent_at (academic_db)
+Academic ->> Broker : 3: Publish Persistent (tuition.create)
+activate Broker
+Broker --> Academic : 4: Publisher Confirm (ACK, không trả về)
+Academic --> Client : 5: Ghi QUEUED, trả ngay 202 Accepted
+deactivate Academic
+deactivate Client
+Broker ->> Finance : 6: Giao thông điệp (prefetch = 1)
+activate Finance
+Finance -> Finance : 7: Lưu hóa đơn và audit (commit)
+Finance --> Broker : 8: Gửi Manual ACK (xóa tin khỏi hàng đợi)
+deactivate Finance
+deactivate Broker
+@enduml

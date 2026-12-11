@@ -1,0 +1,46 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam style strictuml
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 13
+skinparam sequence {
+  ParticipantBackgroundColor #C8E4FB
+  ParticipantBorderColor #2B5B84
+  LifeLineBorderColor #444444
+  LifeLineBackgroundColor #8EC5F0
+  ArrowColor #111111
+  NoteBackgroundColor #FFFFFF
+  NoteBorderColor #444444
+}
+
+participant "Dashboard / Postman" as Client
+participant "Academic Service\n(8081)" as Academic
+participant "RabbitMQ\n(Durable Queue)" as Broker
+participant "Finance Service & DB\n(8082)" as Finance
+
+== Giai đoạn 1: Finance dừng (stop finance-service) ==
+Client -> Academic : 1: Gửi lô 5 yêu cầu ASYNC
+activate Client
+activate Academic
+Academic ->> Broker : 2: Publish 5 tin Persistent vào tuition.queue
+activate Broker
+Broker --> Academic : 3: Publisher Confirm (Ready = 5, Consumers = 0)
+Academic --> Client : 4: Ghi QUEUED, trả 202 Accepted (5/5)
+deactivate Academic
+deactivate Client
+deactivate Broker
+
+== Giai đoạn 2: Khởi động lại RabbitMQ (restart rabbitmq) ==
+note over Broker : Durable Queue + Persistent Message + volume rabbitmq_data\ngiữ nguyên 5/5 thông điệp trên đĩa qua lần khởi động lại
+
+== Giai đoạn 3: Finance phục hồi (start finance-service) ==
+Finance ->> Broker : 5: Consumer kết nối lại tuition.queue
+activate Finance
+activate Broker
+Broker ->> Finance : 6: Lần lượt giao 5 tin tồn đọng (prefetch = 1)
+Finance -> Finance : 7: Lưu 5/5 hóa đơn và audit (commit)
+Finance --> Broker : 8: Gửi Manual ACK sau mỗi tin (Ready = 0)
+deactivate Finance
+deactivate Broker
+@enduml
