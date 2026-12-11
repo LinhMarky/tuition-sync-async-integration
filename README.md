@@ -1,6 +1,5 @@
 # Chủ đề 06 · Tích hợp đồng bộ và bất đồng bộ
 
-**Nhóm 30 – Học phần Nhập môn Tích hợp Hệ thống – Chủ đề 06**
 
 Mini Dashboard mô phỏng việc Academic gửi yêu cầu lập hóa đơn học phí sang Finance. Với REST, Academic chờ Finance trả kết quả. Với RabbitMQ, Academic trả `202 Accepted` sau khi broker xác nhận đã nhận và định tuyến thông điệp. Finance xử lý thông điệp từ hàng đợi.
 
